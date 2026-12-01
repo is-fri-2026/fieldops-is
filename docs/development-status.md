@@ -1,10 +1,10 @@
 # Stanje razvoja FieldOps
 
-## Phase 9: Docker in priprava dostave
+## Integracija za vmesni zagovor
 
 Predlog je združen v `main`, združitveni commit je označen s tagom `proposal`, ADR 0001 pa je po potrditvi obeh članov v Issue #15 sprejet. Potrjeni ponudniki za poznejšo brezplačno namestitev so Render, Neon in Groq; lokalni temelj ne potrebuje nobene zunanje storitve.
 
-Phase 1–8 so združene v `main`. Na veji `feature/backend-deployment` je poleg njihovega temelja izvedeno:
+Phase 1–9 so združene v `main`. Phase 10 je dodal javno namestitev, integracijska veja pa Amarjev spletni vmesnik za M1–M7. Splet privzeto uporablja dejanski `/api` na istem izvoru; `NEXT_PUBLIC_USE_MOCK_API=true` je namenjen samo izoliranim odjemalskim testom. Dodani so prijava in odjava, pregledi opreme in prijav, ustvarjanje in urejanje, administratorsko dodeljevanje, statusna prehoda ter časovnica. Strežniške pravice in transakcije ostajajo v backendu. Poleg tega je izvedeno:
 
 - Next.js App Router s strogim TypeScriptom in ESLintom;
 - validacija strežniškega `DATABASE_URL` z Zod;
@@ -60,13 +60,24 @@ Phase 1–8 so združene v `main`. Na veji `feature/backend-deployment` je poleg
 - CD workflow, ki lahko po uspešnem CI aktualnega `main` izvede migracijo in sproži točno preverjeni Render deploy;
 - predlagani ADR 0003 za dostavo, migracije in omejitve brezplačnih storitev.
 
-Phase 4 izvaja backend M2, Phase 5 backend CRUD in vidnost za M3–M4, Phase 6 strežniško dodeljevanje za M5, Phase 7 backend zgodovine in prehodov za M3 ter M6–M7, Phase 8 povezano backend in rollback preverjanje, Phase 9 pa lokalno in CI pripravo vsebnika. Uporabniški vmesniki zato še niso končani od začetka do konca; enako velja za preostale odjemalske tokove M1–M7, Android, QR, LLM in agenta. ADR 0002 in ADR 0003 ostajata predlagana do potrditve obeh članov. Zunanji Render, Neon in Groq niso bili konfigurirani ali fizično preverjeni; CD je zato izključen, proxy veriga ni potrjena in `AUTH_TRUST_PROXY_HOPS` ostaja 0.
+Phase 10 je dodal in dejansko preveril:
+
+- Neon projekt z vejo `production`, namensko bazo `fieldops`, aktualno začetno migracijo in enkratno inicializacijo treh demo uporabnikov, treh sredstev ter treh prijav;
+- Render Docker Web Service na <https://fieldops-is.onrender.com> s pooled aplikacijsko povezavo in javnim `GET /health`;
+- GitHub secrets `NEON_DIRECT_URL` in `RENDER_DEPLOY_HOOK` ter omogočeno spremenljivko `FIELDOPS_DEPLOY_ENABLED`, preverjene samo po prisotnosti oziroma stanju brez izpisa vrednosti;
+- ročno sprožen [CD run](https://github.com/is-fri-2026/fieldops-is/actions/runs/46309888837) za `main` commit `46dc6fe`, ki je uspešno izvedel `prisma migrate deploy` in Renderju predal zahtevo za ta commit;
+- javno prijavo vlog `admin` in `technician`, `/api/auth/me`, tri sredstva, tri administratorske prijave in dve tehniku vidni prijavi;
+- zavrnitev zahteve brez JWT z 401 ter tehnikovega pisanja opreme s 403;
+- prijavno omejitev z odgovorom 429 in glavo `Retry-After`; spreminjanje ponarejenega `X-Forwarded-For` omejitve ni obšlo, zato brez dokumentirane ingress verige ohranjamo varno skupno vedro in ne povečujemo `AUTH_TRUST_PROXY_HOPS`;
+- rotacijo treh močnih demo gesel; shranjena so samo v lokalni, z Windows DPAPI zaščiteni datoteki zunaj repozitorija in niso bila izpisana v dokumentacijo ali dnevnike.
+
+Phase 4 izvaja backend M2, Phase 5 backend CRUD in vidnost za M3–M4, Phase 6 strežniško dodeljevanje za M5, Phase 7 backend zgodovine in prehodov za M3 ter M6–M7, Phase 8 povezano backend in rollback preverjanje, Phase 9 pripravo vsebnika, Phase 10 pa javno podatkovno in aplikacijsko namestitev. Veja `midterm` združuje spletne odjemalske tokove M1–M7 z backendom. Na praznem izoliranem Compose projektu so uspeli migracija, insert-only seed, healthcheck in dejanski Playwright preizkus v Microsoft Edge brez mockov; preverjene so bile obe vlogi, M1–M7 ter pričakovane zavrnitve 401, 403, 404 in 409. Android, QR, LLM in agent še niso izvedeni. ADR 0002 in ADR 0003 ostajata predlagana do potrditve obeh članov. Groq še ni konfiguriran. Renderjeve natančne interne ingress verige javni API ne razkriva, zato produkcija ne zaupa odjemalčevemu `X-Forwarded-For` in uporablja varno skupno omejitev.
 
 ## Lastništvo in sodelovanje
 
-Luka je nosilec `prisma/`, `src/server/`, strežniških Route Handlerjev, integracijskih testov API, `compose.yaml`, Dockerja in CI/CD. Po lokalni pripravi vsebnika so njegove naslednje naloge skupna potrditev ADR 0003 ter, ko bodo računi dejansko pripravljeni, varna konfiguracija Renderja in Neona.
+Luka je nosilec `prisma/`, `src/server/`, strežniških Route Handlerjev, integracijskih testov API, `compose.yaml`, Dockerja in CI/CD. Render, Neon, migracija, demo podatki ter javni backend so konfigurirani in preverjeni; odprta ostajata skupna potrditev ADR 0003 ter spremljanje omejitev brezplačnih okolij.
 
-Amar je nosilec spletnih komponent, `mobile/`, prihodnjega `src/server/ai/` ter odjemalskih in AI testov. Njegove naslednje naloge so prijavni vmesnik, odjava in integracija Asset UI z izvedenim API.
+Amar je nosilec spletnih komponent, `mobile/`, prihodnjega `src/server/ai/` ter odjemalskih in AI testov. Na tej veji je spletni vmesnik za M1–M7 dodan in dejansko preverjen z lokalnim API-jem ter PostgreSQL; odprta ostajata pregled formalnega vmesnega PR in individualni zagovor obeh članov.
 
 Oba sodelujeva pri arhitekturi, integraciji, skupnih datotekah v `src/app/`, dokumentaciji, pregledovanju kode in zagovoru. Pred spremembo skupne pogodbe ali datoteke drugega nosilca najprej preveriva odprte PR-je in uskladiva prekrivanje.
 
@@ -77,4 +88,4 @@ Oba sodelujeva pri arhitekturi, integraciji, skupnih datotekah v `src/app/`, dok
 - [Issue #16](https://github.com/is-fri-2026/fieldops-is/issues/16): poenostavitev osnovnega sistema.
 - [Issue #17](https://github.com/is-fri-2026/fieldops-is/issues/17): časovnica in mejniki.
 
-Aktualni rezultati avtomatskih preverjanj so vidni v [GitHub Actions](https://github.com/is-fri-2026/fieldops-is/actions). Uspešen CI potrjuje ponovljiv build in teste v svojem okolju, ne pa produkcijske namestitve ali še neizvedenih funkcionalnosti.
+Formalni [PR #29](https://github.com/is-fri-2026/fieldops-is/pull/29) povezuje oba izvedbena PR-ja in je dodeljen uporabniku `is-professor`; [CI run 46317574252](https://github.com/is-fri-2026/fieldops-is/actions/runs/46317574252) je zelen. Lokalna končna integracija potrjuje 52 testov, produkcijski build, Docker Compose ter dejanski brskalniški tok M1–M7. Ločeni javni HTTP preizkus Phase 10 potrjuje opisane backend poti; Android, QR, LLM in agent še niso izvedeni. PR pred uspešnim zagovorom ostane odprt in taga `midterm` ne ustvarimo.
