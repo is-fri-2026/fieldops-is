@@ -1,5 +1,9 @@
 # Stanje razvoja FieldOps
 
+## 10. teden: predlog prijave z LLM (veja `feature/amar-llm-s2-core`)
+
+Amar je v `src/server/ai/` pripravil adapter za enkraten predlog `{ title, priority, category }` iz opisa okvare. Uporablja strogi JSON schema način, Zod validacijo, 15-sekundni timeout tudi med branjem odgovora in omejitev 800 izhodnih žetonov. Ločeni omejevalnik dopušča pet zahtev na minuto na uporabnika. Na zasebnem lokalnem okolju je bil izveden živi eval desetih primerov: prvotna nastavitev z `gpt-oss-20b` je dosegla 4/10, `gpt-oss-120b` pa 8/10 in nato 7/10. Izbrani `qwen/qwen3.8-27b` je prestal eval test in pri ponovnem pregledu dosegel 10/10. Lokalnih testov adapterja in omejevalnika je 13; živi eval ostane privzeto preskočen v CI. Lukov Route Handler in API integracijski testi so pripravljeni v [osnutku PR #36](https://github.com/is-fri-2026/fieldops-is/pull/36); ključ ni del repozitorija. Podrobnosti so v [opisu funkcije](llm-ticket-suggestions.md). Zgodba S2 še ni zaključena, ker skupni uporabniški tok s pravim API-jem ni ročno preverjen in PR-ji še niso združeni.
+
 ## Integracija za vmesni zagovor
 
 Predlog je združen v `main`, združitveni commit je označen s tagom `proposal`, ADR 0001 pa je po potrditvi obeh članov v Issue #15 sprejet. Potrjeni ponudniki za poznejšo brezplačno namestitev so Render, Neon in Groq; lokalni temelj ne potrebuje nobene zunanje storitve.
@@ -80,6 +84,14 @@ Luka je nosilec `prisma/`, `src/server/`, strežniških Route Handlerjev, integr
 Amar je nosilec spletnih komponent, `mobile/`, prihodnjega `src/server/ai/` ter odjemalskih in AI testov. Na tej veji je spletni vmesnik za M1–M7 dodan in dejansko preverjen z lokalnim API-jem ter PostgreSQL; odprta ostajata pregled formalnega vmesnega PR in individualni zagovor obeh članov.
 
 Oba sodelujeva pri arhitekturi, integraciji, skupnih datotekah v `src/app/`, dokumentaciji, pregledovanju kode in zagovoru. Pred spremembo skupne pogodbe ali datoteke drugega nosilca najprej preveriva odprte PR-je in uskladiva prekrivanje.
+
+## 10. teden: strežniška pot S2 (Lukov del)
+
+Na veji `feature/luka-ticket-suggestions-api` v [draft PR #36](https://github.com/is-fri-2026/fieldops-is/pull/36), zdaj usklajeni s commitom `f22d366` odprtega PR #34, je izvedena pot `POST /api/ai/ticket-suggestions` iz [Issue #33](https://github.com/is-fri-2026/fieldops-is/issues/33). Uporablja obstoječi `requireUser`, strežniško preverbo aktivnega tehnika, omejeni JSON parser, strogo validacijo opisa in Amarjev omejevalnik pred LLM klicem. Odgovor vsebuje samo preverjen predlog in `Cache-Control: no-store`; pot ne piše v Ticket, Assignment ali TicketEvent. Beleži samo ID uporabnika, izid, konfigurirani model in števce žetonov.
+
+Omejitev 5 zahtev v drseči minuti na uporabnika je v pomnilniku posamezne instance in se pri ponovnem zagonu ponastavi; odgovor 429 vključuje konservativni `Retry-After: 60`. Konfiguracija Groq ostaja izključno strežniška; manjkajoč ključ ali model in napake ponudnika vrnejo 503. Pogodba API, baza in produkcijske nastavitve niso spremenjene.
+
+Po uskladitvi s `f22d366` so lokalno preverjeni OpenAPI, dokumentacija, TypeScript, ESLint, 37 testov Vitest brez baze (1 živi eval preskočen) ter v začasni združeni kopiji s PR #35 (`c024e48`) še 43 testov Vitest brez baze (1 živi eval preskočen), produkcijski build in 16 Playwright Edge E2E scenarijev z mock odjemalcem; lokalna PostgreSQL storitev ob tem ni tekla, zato PostgreSQL migracijo in integracijske teste preverja GitHub CI v [PR #36](https://github.com/is-fri-2026/fieldops-is/pull/36). PR #34, #35 in #36 ostajajo odprti do skupnega pregleda in določitve vrstnega reda združevanja.
 
 ## Sledenje
 
